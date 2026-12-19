@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Real-Time | Experience Wild Sumatra</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0c2b27;--card:#12382f;--line:#2a5a4c;--text:#e7f1ea;--mute:#9dbdaf;--a:#8fd3b0;--b:#ffc94a;--c:#e8895a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--text);font:15px/1.5 Figtree,system-ui,sans-serif}
+header{position:sticky;top:0;background:#09201d;border-bottom:1px solid var(--line);z-index:2}
+header .in{max-width:760px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+header a{color:var(--text);text-decoration:none;font-weight:600}
+header h1{margin:0;font:800 1.15rem 'Bricolage Grotesque',system-ui,sans-serif;flex:1}
+main{max-width:760px;margin:auto;padding:16px}
+.live{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:.85rem;margin-bottom:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--a);box-shadow:0 0 0 0 #8fd3b0aa;animation:p 2s infinite}
+@keyframes p{70%{box-shadow:0 0 0 8px #8fd3b000}100%{box-shadow:0 0 0 0 #8fd3b000}}
+.note{background:#3a2f12;border:1px solid #7a6320;color:#ffe9a8;border-radius:12px;padding:10px 14px;font-size:.85rem;margin-bottom:12px;display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card.full{grid-column:1/-1}
+.card h2{margin:0 0 4px;font-size:.82rem;font-weight:600;color:var(--mute)}
+.big{font:800 2.3rem/1 'Bricolage Grotesque',system-ui,sans-serif}
+#bars{width:100%;height:84px;margin-top:10px}
+.axis{display:flex;justify-content:space-between;font-size:.7rem;color:var(--mute)}
+.donut{display:flex;align-items:center;gap:14px;margin-top:8px}
+.donut svg{width:84px;height:84px;flex:none}
+.lg{list-style:none;margin:0;padding:0;font-size:.85rem}.lg li{display:flex;align-items:center;gap:7px;margin:2px 0}
+.lg i{width:10px;height:10px;border-radius:50%}
+.city{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.9rem;margin-top:8px}
+.city .bar{grid-column:1/-1;height:4px;border-radius:4px;background:#ffffff1c;margin-bottom:8px;overflow:hidden}
+.city .bar b{display:block;height:100%;background:var(--a)}
+.empty{color:var(--mute);font-size:.85rem;margin-top:8px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="in"><a href="index.html" aria-label="Kembali ke beranda">← Beranda</a><h1>Real-Time</h1></div></header>
+<main>
+<div class="live"><span class="dot"></span><span id="upd">Memuat…</span></div>
+<div class="note" id="note">Mode lokal: database belum dihubungkan, jadi hanya perangkat ini yang terhitung. Isi <code>DB_URL</code> di <code>tracker.js</code> agar semua pengunjung tercatat.</div>
+<div class="grid">
+  <div class="card"><h2>Pengguna dalam 30 menit terakhir</h2><div class="big" id="active">–</div></div>
+  <div class="card"><h2>Pengguna menurut perangkat</h2>
+    <div class="donut"><svg viewBox="0 0 42 42" id="donut" role="img" aria-label="Diagram perangkat"></svg><ul class="lg" id="lg"></ul></div></div>
+  <div class="card full"><h2>Pengguna per menit</h2>
+    <svg id="bars" viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label="Pengguna per menit, 30 menit terakhir"></svg>
+    <div class="axis"><span>30 mnt lalu</span><span>Sekarang</span></div></div>
+  <div class="card full"><h2>Pengguna aktif dari Kota</h2><div class="city" id="city"></div></div>
+</div>
+</main>
+<script>window.RT_NOTRACK=true</script>
+<script src="tracker.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)},COL={mobile:"#8fd3b0",desktop:"#ffc94a",tablet:"#e8895a"},NAME={mobile:"mobile",desktop:"desktop",tablet:"tablet"};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function draw(s){
+  $("active").textContent=s.active;
+  // grafik batang per menit
+  var m=Math.max.apply(null,s.perMin.concat([1])),w=300/s.perMin.length,h="";
+  s.perMin.forEach(function(v,i){var bh=v?Math.max(4,v/m*78):1.5;h+='<rect x="'+(i*w+1)+'" y="'+(82-bh)+'" width="'+(w-2)+'" height="'+bh+'" rx="1.5" fill="#8fd3b0" opacity="'+(v?1:.25)+'"><title>'+v+' pengguna</title></rect>'});
+  $("bars").innerHTML=h;
+  // donat perangkat
+  var keys=Object.keys(s.devices),tot=s.active||1,off=25,d="",l="";
+  if(!keys.length)d='<circle cx="21" cy="21" r="15.9" fill="none" stroke="#ffffff1c" stroke-width="5"/>';
+  keys.forEach(function(k){var p=s.devices[k]/tot*100;
+    d+='<circle cx="21" cy="21" r="15.9" fill="none" stroke="'+(COL[k]||"#888")+'" stroke-width="5" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+off+'"/>';off-=p;
+    l+='<li><i style="background:'+(COL[k]||"#888")+'"></i>'+esc(NAME[k]||k)+' '+p.toFixed(0)+'%</li>'});
+  $("donut").innerHTML=d;$("lg").innerHTML=l||'<li class="empty">Belum ada data</li>';
+  // kota
+  var cs=Object.keys(s.cities).sort(function(a,b){return s.cities[b]-s.cities[a]}).slice(0,6),c="";
+  cs.forEach(function(k){c+='<span>'+esc(k)+'</span><span>'+s.cities[k]+'</span><div class="bar"><b style="width:'+s.cities[k]/s.active*100+'%"></b></div>'});
+  $("city").innerHTML=c||'<div class="empty">Belum ada pengunjung aktif.</div>';
+  $("note").style.display=s.local?"block":"none";
+  $("upd").textContent="Diperbarui "+new Date().toLocaleTimeString("id-ID")+" · otomatis tiap 10 detik";
+}
+function load(){RT.stats().then(draw).catch(function(){$("upd").textContent="Gagal memuat data. Cek DB_URL & aturan database."})}
+load();setInterval(load,10000);
+</script>
+</body></html>
